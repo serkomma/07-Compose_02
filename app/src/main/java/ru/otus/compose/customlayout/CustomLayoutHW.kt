@@ -9,9 +9,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 /**
  * Task: Make custom grid layout
@@ -23,10 +26,42 @@ fun CustomLayoutHW(
     content: @Composable () -> Unit = { }
 ) {
     // Replace Column with your custom layout
+    if (columns == 0) error("Columns count should no be equal to 0")
     Column(
         modifier = modifier,
     ) {
-        content()
+        Layout(
+            modifier = modifier,
+            content = content
+        ) { measurables, constraints ->
+            val verticalCount = ceil(measurables.size / columns.toFloat()).toInt()
+            val placeables = measurables.map {
+                it.measure(
+                    Constraints(
+                        maxWidth = constraints.maxWidth / columns,
+                        maxHeight = constraints.maxHeight / verticalCount
+                    )
+                )
+            }
+
+            val maxWidth = placeables.maxOf { it.width }
+            val maxHeight = placeables.maxOf { it.height }
+
+            layout(
+                width = maxWidth * columns,
+                height = maxHeight * verticalCount
+            ) {
+                val startValue = 0
+                var x = startValue
+                var y = startValue
+                placeables.forEachIndexed { index, placeable ->
+                    val remains = (index + 1) % columns
+                    placeable.place(x, y)
+                    x = startValue + maxWidth * remains
+                    y = startValue + maxHeight * ((index + 1) / columns.toFloat()).toInt()
+                }
+            }
+        }
     }
 }
 
